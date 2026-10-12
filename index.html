@@ -447,7 +447,7 @@
     async function Calendario(){
         await cargarConfiguracion();
         const fechaDespertar = new Date(fechaInput.value);
-        const offsetDias = Math.round((hoy-fechaDespertar)/(1000*60*60*24));
+        const offsetDias = Math.trunc((hoy-fechaDespertar)/(1000*60*60*24));
         var contadorDivisiones = 0;
         var startfranja = 0;
         var endfranja = 0;
