@@ -382,13 +382,11 @@
     ultimaFecha.toLocaleDateString('es-ES') + '.';
 
     dates = document.querySelectorAll('.day-date');
-    console.log(dates);
     
     dates.forEach((element, index) => {
         const date = new Date();
 
         date.setDate(hoy.getDate() + index);
-        console.log("1");
         const options = {
             day: 'numeric',
             month: 'short'
