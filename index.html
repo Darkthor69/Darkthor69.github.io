@@ -6,9 +6,6 @@
 
     <title>Calculadora de horario</title>
 
-    <!-- Supabase -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
     <style>
         * {
             box-sizing: border-box;
@@ -295,37 +292,37 @@
 
       <div class="day-header">
         Hoy
-        <small>7 oct.</small>
+         <small class="day-date"></small>
       </div>
 
       <div class="day-header">
         Mañana
-        <small>8 oct.</small>
+        <small class="day-date"></small>
       </div>
 
       <div class="day-header">
         Pasaomañana
-        <small>9 oct.</small>
+        <small class="day-date"></small>
       </div>
 
       <div class="day-header">
         El siguiente
-        <small>10 oct.</small>
+        <small class="day-date"></small>
       </div>
 
       <div class="day-header">
         El siguiente del siguiente
-        <small>11 oct.</small>
+        <small class="day-date"></small>
       </div>
 
       <div class="day-header">
         En unos dias
-        <small>12 oct.</small>
+        <small class="day-date"></small>
       </div>
 
       <div class="day-header">
         Espero haber muerto para estas fechas
-        <small>13 oct.</small>
+        <small class="day-date"></small>
       </div>
 
     </div>
@@ -355,98 +352,54 @@
   </div>
 <div class="container">
 
-    <h1>Esto actualiza la base de datos. No lo toques</h1>
-
- <hr class="divider">
-    <!-- ============================= -->
-    <!-- FECHA ALMACENADA -->
-    <!-- ============================= -->
-
     <div class="field">
 
-        <label for="fecha">
-            Ultima fecha conocida
-        </label>
-
-        <input
-            type="datetime-local"
-            id="fecha"
-        >
+        <p>Ultima fecha conocida:</p>
+        <label id="fecha"></label>
 
     </div>
-
-
-    <!-- ============================= -->
-    <!-- DELAY -->
-    <!-- ============================= -->
-
-    <div class="field">
-
-        <label for="delay">
-            Delay minutos
-        </label>
-
-        <input
-            type="number"
-            id="delay"
-            min="0"
-            step="1"
-            placeholder="Ejemplo: 31"
-        >
-
-    </div>
-
-
-    <!-- ============================= -->
-    <!-- GUARDAR -->
-    <!-- ============================= -->
-
-    <button
-        class="save-button"
-        id="guardar"
-        onclick="guardarConfiguracion()"
-    >
-        Guardar cambios
-    </button>
-
-    <!-- ============================= -->
-    <!-- ESTADO -->
-    <!-- ============================= -->
-
-    <div class="status" id="status"></div>
-
 </div>
 
 
 <script>
-    //Crear conexión con Supabase
-    const SUPABASE_URL = "https://abwuiefiknhgmhigbpvi.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_rkpINuFHTWyLaMJ6zKtglQ_AwUcVjnX";
-    const supabaseClient = supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-
     /*
      * Elementos de la página
      */
+    //                  new Date(year,month,day,hours,minutes)
+    const ultimaFecha = new Date(2026,11,18,0,15);
+    console.log(ultimaFecha);
 
-    const fechaInput = document.getElementById("fecha");
-    const delayInput = document.getElementById("delay");
-    const status = document.getElementById("status");
-    const guardarButton = document.getElementById("guardar");
+    const delayInput = 50;
     const hoy = new Date();
 
- 
-    
 
     const START_HOUR = 0;
     const END_HOUR = 24;
     const PIXELS_PER_HOUR = 28; // Altura de una hora en píxeles para dibujar franjas
     const PIXELS_TOP_MARGIN = 20;
 
+    document.getElementById('fecha').textContent =
+    ultimaFecha.toLocaleDateString('es-ES') + '.';
+
+    dates = document.querySelectorAll('.day-date');
+    console.log(dates);
+    
+    dates.forEach((element, index) => {
+        const date = new Date();
+
+        date.setDate(hoy.getDate() + index);
+        console.log("1");
+        const options = {
+            day: 'numeric',
+            month: 'short'
+        };
+        element.textContent = date.toLocaleDateString('es-ES', options) + '.';
+    });
+
     const slots = new Array(20);
     Calendario();
     async function Calendario(){
-        await cargarConfiguracion();
-        const fechaDespertar = new Date(fechaInput.value);
+        const fechaDespertar = ultimaFecha;
         const offsetDias = Math.trunc((hoy-fechaDespertar)/(1000*60*60*24));
         var contadorDivisiones = 0;
         var startfranja = 0;
@@ -454,8 +407,7 @@
         for (let i = offsetDias; i < slots.length + offsetDias - contadorDivisiones; i++){
             
             //Despertarse en minutos, aka 600 = 10:00
-            endfranja = (fechaDespertar.getHours()*60 + fechaDespertar.getMinutes()+i*delayInput.value);
-            
+            endfranja = (fechaDespertar.getHours()*60 + fechaDespertar.getMinutes()+i*delayInput);
             //Acostarse
             startfranja = endfranja - 600;
             
@@ -563,120 +515,6 @@
 
         });
     }
-
-    /*
-     * =====================================================
-     * MOSTRAR MENSAJES
-     * =====================================================
-     */
-
-    function mostrarStatus(mensaje, tipo) {
-        status.textContent = mensaje;
-        status.className = "status " + tipo;
-    }
-
-    /*
-     * =====================================================
-     * CARGAR CONFIGURACIÓN
-     * =====================================================
-     */
-    async function cargarConfiguracion() {
-        mostrarStatus("Cargando configuración...", "");
-
-
-        const { data, error } =
-            await supabaseClient
-
-                .from("configuracion")
-                .select("fecha_hora, delay_minutos")
-                .eq("id", 1)
-                .single();
-
-        /*
-         * Comprobar errores
-         */
-
-	if (error) {
-   	 console.error("ERROR SUPABASE:", error);
-  	  mostrarStatus("Error: " + error.message, "error");
-	}
-        /*
-         * Convertir fecha de Supabase
-         * al formato requerido por
-         * <input type="datetime-local">
-         */
-        if (data.fecha_hora) {
-            const fecha = new Date(data.fecha_hora);
-            /*
-             * Obtener valores locales
-             */
-            const year = fecha.getFullYear();
-            const month =String(fecha.getMonth() + 1).padStart(2, "0");
-            const day =String(fecha.getDate()).padStart(2, "0");
-            const hours =String(fecha.getHours()).padStart(2, "0");
-            const minutes =String(fecha.getMinutes()).padStart(2, "0");
-
-            fechaInput.value =`${year}-${month}-${day}T${hours}:${minutes}`;
-		}
-        /*
-         * Cargar delay
-         */
-        delayInput.value = data.delay_minutos;
-        mostrarStatus("Configuración cargada.","success");
-    }
-
-    /*
-     * =====================================================
-     * GUARDAR CONFIGURACIÓN
-     * =====================================================
-     */
-
-    async function guardarConfiguracion() {
-
-        const fecha = fechaInput.value;
-        const delay = Number(delayInput.value);
-        
-		//Validaciones
-        if (!fecha) {
-            mostrarStatus("Introduce una fecha y hora.","error");
-            return;
-        }
-
-
-        if (isNaN(delay) ||delay < 0) {
-            mostrarStatus("Introduce un delay válido.","error");
-            return;
-        }
-        /*
-         * Desactivar botón mientras guardamos
-         */
-        guardarButton.disabled = true;
-        guardarButton.textContent ="Guardando...";
-        /*
-         * Convertir la fecha local
-         * a ISO para Supabase
-         */
-        const fechaISO = new Date(fecha).toISOString();
-        /*
-         * Actualizar registro
-         */
-        const { error } = await supabaseClient.from("configuracion").update({fecha_hora:fechaISO,delay_minutos:delay}).eq("id", 1);
-        /*
-         * Comprobar resultado
-         */
-        if (error) {
-            console.error(error);
-            mostrarStatus("Error al guardar los cambios.","error");
-        } else {
-			mostrarStatus("Cambios guardados correctamente.","success");
-        }
-        /*
-         * Reactivar botón
-         */
-        guardarButton.disabled = false;
-        guardarButton.textContent ="Guardar cambios";
-	}
-
 </script>
 
 </body>
